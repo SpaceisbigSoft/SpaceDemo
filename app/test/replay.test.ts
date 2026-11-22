@@ -104,7 +104,7 @@ const zips = process.env.CDF_ZIPS, maps = process.env.CDF_MAPS;
 describe.skipIf(!zips || !maps)('5.j on Set 1', () => {
   it('modTside round 1: all 10 players, the recorder seen throughout, the plant on B', () => {
     const c = findCandidates([zips!]).candidates.find((x) => x.name === 'modTside')!;
-    const mapFile = maps!.split(':').map((d) => join(d, 'de_train.bsp')).find(existsSync);
+    const mapFile = maps!.split(process.platform === 'win32' ? ';' : /[:;]/).map((d) => join(d, 'de_train.bsp')).find(existsSync);
     const job = { key: 'modTside', file: c.file, zipEntry: c.zipEntry, mapFile, mapIsInstalled: false };
     const d = readDetails(job);
     if ('error' in d) throw new Error(d.error);

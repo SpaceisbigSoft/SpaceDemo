@@ -53,7 +53,7 @@ describe('walk graph basics', () => {
 });
 
 // Real maps + demos: CDF_MAPS (folders with .bsp files) and CDF_DEMOS (never committed).
-const mapDirs = (process.env.CDF_MAPS ?? '').split(/[:;]/).filter(Boolean);
+const mapDirs = (process.env.CDF_MAPS ?? '').split(process.platform === 'win32' ? ';' : /[:;]/).filter(Boolean);
 const demos = fixtureDemos();
 // One held-out demo per map version (an HLTV one when there is one); the other demos of that version teach the graph
 // what the map alone can't know (boost spots). The full measurement is tools/dev/walk-check.ts.

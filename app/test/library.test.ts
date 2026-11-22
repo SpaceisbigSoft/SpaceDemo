@@ -135,7 +135,7 @@ describe('library service', () => {
   });
 
   const zips = process.env.CDF_ZIPS;
-  const maps = process.env.CDF_MAPS?.split(':').filter(Boolean) ?? [];
+  const maps = process.env.CDF_MAPS?.split(process.platform === 'win32' ? ';' : /[:;]/).filter(Boolean) ?? [];
   it.skipIf(!zips)('reads the real Set 1 demos (from zips), then serves them from the cache', async () => {
     const cacheFile = join(tmp(), 'c.json');
     let last: LibraryState | undefined;

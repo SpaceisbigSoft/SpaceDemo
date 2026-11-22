@@ -53,7 +53,7 @@ describe('position estimates (no map)', () => {
 });
 
 // Real demos: estimate a POV demo and check it against the HLTV recording of the same half (Set 1 MoD train T).
-const mapDirs = (process.env.CDF_MAPS ?? '').split(/[:;]/).filter(Boolean);
+const mapDirs = (process.env.CDF_MAPS ?? '').split(process.platform === 'win32' ? ';' : /[:;]/).filter(Boolean);
 const demos = fixtureDemos();
 const povPath = demos.find((d) => /modTside\.dem$/i.test(d)), hltvPath = demos.find((d) => /MoD train T hltvdemo\.dem$/i.test(d));
 describe.skipIf(!povPath || !hltvPath || mapDirs.length === 0)('position estimates vs HLTV truth (Set 1 MoD train, T half)', () => {

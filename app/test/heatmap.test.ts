@@ -68,7 +68,7 @@ const zips = process.env.CDF_ZIPS, maps = process.env.CDF_MAPS;
 describe.skipIf(!zips || !maps)('5.k heatmaps on Set 1', () => {
   const bspFor = (name: string, crc: number) => {
     // An exact old version from a map pool (<crc>_<map>) first, then the game's own map.
-    const dirs = maps!.split(':');
+    const dirs = maps!.split(process.platform === 'win32' ? ';' : /[:;]/);
     return dirs.map((d) => join(d, `${crc}_${name}`, `${name}.bsp`)).find(existsSync) ?? dirs.map((d) => join(d, `${name}.bsp`)).find(existsSync);
   };
   it('POV and HLTV of the same half agree; plants fall on sites; most killers are placed', () => {

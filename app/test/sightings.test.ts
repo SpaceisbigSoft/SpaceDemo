@@ -67,7 +67,7 @@ const zips = process.env.CDF_ZIPS, maps = process.env.CDF_MAPS;
 describe.skipIf(!zips || !maps)('5.q on Set 1', () => {
   it("the recorder's victims were in sight just before each kill (modTside, modCTside)", () => {
     const cands = findCandidates([zips!]).candidates;
-    const mapFile = maps!.split(':').map((d) => join(d, 'de_train.bsp')).find(existsSync);
+    const mapFile = maps!.split(process.platform === 'win32' ? ';' : /[:;]/).map((d) => join(d, 'de_train.bsp')).find(existsSync);
     for (const name of ['modTside', 'modCTside']) {
       const c = cands.find((x) => x.name === name)!;
       const d = readDetails({ key: name, file: c.file, zipEntry: c.zipEntry, mapFile, mapIsInstalled: false });

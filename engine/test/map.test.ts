@@ -43,7 +43,7 @@ describe('map entities', () => {
 });
 
 // Real maps: CDF_MAPS = folders with .bsp files separated by the path delimiter (e.g. cstrike/maps and Old Maps).
-const mapDirs = (process.env.CDF_MAPS ?? '').split(/[:;]/).filter(Boolean);
+const mapDirs = (process.env.CDF_MAPS ?? '').split(process.platform === 'win32' ? ';' : /[:;]/).filter(Boolean);
 const demos = fixtureDemos();
 
 describe.skipIf(mapDirs.length === 0 || demos.length === 0)('bomb plants fall inside a bomb site (real maps)', () => {

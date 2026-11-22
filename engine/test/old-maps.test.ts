@@ -22,7 +22,7 @@ describe('old map names and demo header', () => {
   });
 });
 
-const mapDirs = (process.env.CDF_MAPS ?? '').split(/[:;]/).filter(Boolean);
+const mapDirs = (process.env.CDF_MAPS ?? '').split(process.platform === 'win32' ? ';' : /[:;]/).filter(Boolean);
 const pool = mapDirs.length ? indexMaps(mapDirs) : [];
 const nuke = pool.find((m) => m.checksum === 127948090);
 const mill = pool.find((m) => m.checksum === 1979151874);

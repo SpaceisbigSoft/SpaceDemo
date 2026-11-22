@@ -44,7 +44,7 @@ describe('5.s sight lines', () => {
 });
 
 const demos = fixtureDemos();
-const maps = (process.env.CDF_MAPS ?? '').split(':').filter(Boolean);
+const maps = (process.env.CDF_MAPS ?? '').split(process.platform === 'win32' ? ';' : /[:;]/).filter(Boolean);
 const trainMap = maps.map((d) => join(d, 'de_train.bsp')).find((f) => existsSync(f));
 describe.skipIf(demos.length === 0 || !trainMap)('5.s on Set 1 de_train (CDF_DEMOS + CDF_MAPS)', () => {
   it('90 %+ of kills have a clear line; the player demos mostly agree with the HLTV demos on the ones that don\'t', () => {

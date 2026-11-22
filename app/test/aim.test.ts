@@ -18,7 +18,7 @@ describe.skipIf(!zips)('5.u on Set 1', () => {
   it('modTside: Endbringer\'s appearances, reactions, AK shots with the 140 u/s limit, 12 rounds', () => {
     // With the map (CDF_MAPS = folders with de_train.bsp) walls are checked; without it more enemies count as "on
     // screen" too early (behind walls), so fewer appearances end in a shot.
-    const mapFile = (process.env.CDF_MAPS ?? '').split(':').filter(Boolean).map((d) => join(d, 'de_train.bsp')).find((f) => existsSync(f));
+    const mapFile = (process.env.CDF_MAPS ?? '').split(process.platform === 'win32' ? ';' : /[:;]/).filter(Boolean).map((d) => join(d, 'de_train.bsp')).find((f) => existsSync(f));
     const a = aimPanel(read('modTside'), mapFile ? readSight(new Uint8Array(readFileSync(mapFile))) : undefined)!;
     expect(a.name).toBe(':i69:Endbringer');
     expect(a.team).toBe('T');
