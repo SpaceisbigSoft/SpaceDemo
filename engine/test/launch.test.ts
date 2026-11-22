@@ -125,7 +125,7 @@ describe('finding Steam and CS 1.6 (3.1)', () => {
   });
   it('reads the old libraryfolders layout', () => {
     const pc = fakePc();
-    writeFileSync(join(pc.steam, 'steamapps', 'libraryfolders.vdf'), `"LibraryFolders"\n{\n "TimeNextStatsReport" "1"\n "1" "${pc.lib}"\n}\n`);
+    writeFileSync(join(pc.steam, 'steamapps', 'libraryfolders.vdf'), `"LibraryFolders"\n{\n "TimeNextStatsReport" "1"\n "1" "${pc.lib.replace(/\\/g, '\\\\')}"\n}\n`); // Steam writes backslashes doubled
     expect(steamLibraries(pc.steam, 'linux')).toEqual([pc.steam, pc.lib]);
   });
 });

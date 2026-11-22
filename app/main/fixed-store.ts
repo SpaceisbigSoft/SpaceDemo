@@ -1,7 +1,7 @@
 // Which demos the app has fixed, and where the fixed copies are (plans 4.5/4.6). Kept in %APPDATA%\SpaceDemo\fixed.json.
 // A record counts only while the original is unchanged (same size and date) and the fixed copy still exists.
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
-import { basename, dirname, extname, join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 export interface FixedRecord {
   /** The fixed copy. */
@@ -70,7 +70,10 @@ export class FixedStore {
  * existing file is never touched (the next free name _fixed_2, _fixed_3… is used).
  */
 export function fixedOutputPath(folder: string, demoName: string, ownEarlier: string | undefined): { path: string; overwrite: boolean } {
-  const base = basename(demoName, extname(demoName)).replace(/[<>:"/\\|?*\x00-\x1f]/g, '_');
+  // The last part of the name, split on both slashes ourselves: Windows' basename() would read "a:" in a name taken
+  // from a zip as a drive letter and drop it.
+  const last = demoName.split(/[\\/]/).pop() ?? demoName;
+  const base = last.replace(/\.[^.]*$/, '').replace(/[<>:"/\\|?*\x00-\x1f]/g, '_');
   for (let n = 1; ; n++) {
     const p = join(folder, `${base}_fixed${n === 1 ? '' : `_${n}`}.dem`);
     if (ownEarlier && p.toLowerCase() === ownEarlier.toLowerCase()) return { path: p, overwrite: true };

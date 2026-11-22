@@ -17,9 +17,11 @@ describe('originals are never changed', () => {
 
   it('refuses the same path, another spelling, a symbolic link and a hard link to the original', () => {
     const sym = join(dir, 'link.dem'), hard = join(dir, 'hard.dem');
-    symlinkSync(original, sym);
+    // Windows allows symbolic links only with Developer Mode or as Administrator: then that one case is left out.
+    let canSymlink = true;
+    try { symlinkSync(original, sym); } catch { canSymlink = false; }
     linkSync(original, hard);
-    for (const out of [original, join(dir, '.', 'old.dem'), join(dir, 'sub', '..', 'old.dem'), sym, hard]) {
+    for (const out of [original, join(dir, '.', 'old.dem'), join(dir, 'sub', '..', 'old.dem'), ...(canSymlink ? [sym] : []), hard]) {
       expect(() => writeNewFile([original], out, new Uint8Array([1]))).toThrow(OriginalProtectedError);
       // even when overwriting is allowed
       expect(() => writeNewFile([original], out, new Uint8Array([1]), { overwrite: true })).toThrow(OriginalProtectedError);
