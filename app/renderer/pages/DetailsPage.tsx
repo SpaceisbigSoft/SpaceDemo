@@ -86,7 +86,7 @@ export function DetailsPage({ demo, onBack, onWatch, onOpen }: { demo?: LibraryD
           <button type="button" className="btn" onClick={() => void window.spacedemo.showInFolder(demo.file)}>Show file</button>
           <AiVoiceToggle d={demo} ready={aiReady} long />
           <button type="button" className="btn primary" onClick={() => onWatch(demo.key)} data-testid="details-watch">
-            {demo.status === 'needs-fix' || demo.status === 'damaged' ? 'Fix & watch' : 'Watch in CS 1.6'}
+            {demo.status === 'needs-fix' || demo.status === 'damaged' ? 'Fix & watch' : `Watch in ${demo.info?.gameDir?.toLowerCase() === 'czero' ? 'Condition Zero' : 'CS 1.6'}`}
           </button>
         </div>
       </header>

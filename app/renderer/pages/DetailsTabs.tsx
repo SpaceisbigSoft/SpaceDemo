@@ -99,7 +99,7 @@ function RoundLine({ r, longest, tagT, tagCT, story }: { r: RoundDetail; longest
         <div className="track" style={{ width: pct(r.seconds) }} />
         {r.kills.map((k, i) => (
           <span key={i} className={`tick ${k.killerTeam === 'T' ? 't' : k.killerTeam === 'CT' ? 'ct' : ''}${k.teamKill ? ' tk' : ''}`} style={{ left: pct(k.at) }}
-            title={`${secs(k.at)} ${k.killer} → ${k.victim} (${k.weapon}${k.headshot ? ', headshot' : ''}${k.teamKill ? ', team kill' : ''})`} />
+            title={`${secs(k.at)} ${k.killer} → ${k.victim} (${k.weapon || 'weapon not recorded'}${k.headshot ? ', headshot' : ''}${k.teamKill ? ', team kill' : ''})`} />
         ))}
         {r.plantedAt !== undefined && <span className="bomb plant" style={{ left: pct(r.plantedAt) }} title={`Bomb planted at ${secs(r.plantedAt)}`}>▲</span>}
         {r.bombEnd && <span className="bomb end" style={{ left: pct(r.bombEnd.at) }} title={`Bomb ${r.bombEnd.kind} at ${secs(r.bombEnd.at)}`}>◆</span>}

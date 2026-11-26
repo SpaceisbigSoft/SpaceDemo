@@ -57,6 +57,7 @@ export class WatchService {
       name: demo.name,
       mode: i.maps.length > 1 ? 'playdemo' : 'viewdemo',
       maps: i.maps,
+      gameName: i.gameDir.toLowerCase() === 'czero' ? 'Condition Zero' : 'CS 1.6',
       needsFix,
       fixedCopy: demo.fixedCopy ?? (needsFix ? fixedOutputPath(this.d.outputFolder(), demo.name, this.d.fixed.ownOutput(key)).path : undefined),
       problems,

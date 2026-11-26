@@ -106,7 +106,7 @@ export function HeatmapTab({ d, tagT, tagCT, combined, useCombined = true, onUse
   const mark = (x: number, y: number, t: 'T' | 'CT' | undefined, r: number, cls: string) =>
     t === 'T' ? <rect x={x - r} y={y - r} width={2 * r} height={2 * r} rx={1.5} className={`${cls} t`} /> : <circle cx={x} cy={y} r={r} className={`${cls} ${t === 'CT' ? 'ct' : ''}`} />;
   const killTitle = (k: HeatKill) =>
-    `${k.round !== undefined ? `Round ${k.round} · ` : ''}${formatLength(k.time)}: ${k.killer} → ${k.victim} (${k.weapon}${k.headshot ? ', headshot' : ''}${k.teamKill ? ', team kill' : ''})${k.distance !== undefined ? ` · ${k.distance} units ≈ ${metres(k.distance)} m` : ' · killer position not known'}`;
+    `${k.round !== undefined ? `Round ${k.round} · ` : ''}${formatLength(k.time)}: ${k.killer} → ${k.victim} (${k.weapon || 'weapon not recorded'}${k.headshot ? ', headshot' : ''}${k.teamKill ? ', team kill' : ''})${k.distance !== undefined ? ` · ${k.distance} units ≈ ${metres(k.distance)} m` : ' · killer position not known'}`;
 
   return (
     <div className="heat-layout">

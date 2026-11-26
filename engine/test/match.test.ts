@@ -79,3 +79,23 @@ describe.skipIf(demos.length === 0)('position tracks on real demos (plan 2.13)',
     }
   });
 });
+
+describe('kills from the scoreboard when a demo has no DeathMsg (F5, Condition Zero)', () => {
+  it('pairs a death with the frag at the same moment; suicides, world kills and resets are read right', async () => {
+    const { killsFromScores } = await import('../src/match/extract.js');
+    const s = (time: number, id: number, frags: number, deaths: number) => ({ time, id, frags, deaths });
+    const kills = killsFromScores([
+      s(1, 1, 0, 0), s(1, 2, 0, 0), s(1, 3, 0, 0),
+      s(10, 2, 0, 1), s(10, 1, 1, 0), // 1 kills 2
+      s(20, 3, -1, 1), // 3 kills himself
+      s(30, 2, 0, 2), // 2 dies to the world (no frag at that moment)
+      s(40, 1, 4, 0), // bomb bonus (+3): not a kill
+      s(50, 1, 0, 0), s(50, 2, 0, 0), // restart
+      s(60, 3, 0, 1), s(60.2, 2, 1, 0), // 2 kills 3 after the restart
+    ], [{ number: 1, start: 0 }, { number: 2, start: 25 }, { number: 1, start: 55 }]);
+    expect(kills.map((k) => [k.time, k.round, k.killer, k.victim, k.suicide])).toEqual([
+      [10, 1, 1, 2, false], [20, 1, 3, 3, true], [30, 2, null, 2, false], [60, 1, 2, 3, false],
+    ]);
+    expect(killsFromScores([s(1, 1, 0, 0), s(1, 2, 0, 0), s(5, 2, 0, 1), s(5, 1, 1, 0)], [], 6)).toEqual([]);
+  });
+});

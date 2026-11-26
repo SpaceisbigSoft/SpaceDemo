@@ -136,6 +136,8 @@ export function extractMatch(demo: DemoFile, options: ExtractOptions = {}): Matc
   const scoreSegments: number[] = [];
   /** Every ScoreInfo (player id, frags, deaths), to read the scores as they stood at the end of each half. */
   const scoreLog: { time: number; id: number; frags: number; deaths: number }[] = [];
+  /** F5: Condition Zero demos can hold no DeathMsg at all (cz_test1, 2026-11-26); kills then come from the scores. */
+  let sawDeathMsg = false;
   let eventNames: string[] = [];
   const packet = new Set<number>(); // entity numbers in the current packet (events refer to positions in this list)
   const lastVoice = new Map<number, VoiceBurst>();
@@ -415,6 +417,7 @@ export function extractMatch(demo: DemoFile, options: ExtractOptions = {}): Matc
         break;
       }
       case 'DeathMsg': {
+        sawDeathMsg = true;
         const killer = p.u8(), victim = p.u8(), headshot = p.u8() === 1, weapon = p.str();
         const kp = killer === 0 ? null : player(killer - 1);
         const vp = player(victim - 1);
@@ -561,6 +564,8 @@ export function extractMatch(demo: DemoFile, options: ExtractOptions = {}): Matc
     e.round = roundNo();
     m.bomb.push(e);
   }
+
+  if (!sawDeathMsg && playback) m.kills.push(...killsFromScores(scoreLog, rounds, m.liveStart));
 
   // Kills before a player's first TeamInfo (recording started mid-match): use the team seen later (fixed per half).
   for (const k of m.kills) {
@@ -746,3 +751,43 @@ const CS_WEAPON_IDS: Record<number, string> = {
   19: 'mp5navy', 20: 'm249', 21: 'm3', 22: 'm4a1', 23: 'tmp', 24: 'g3sg1', 25: 'flashbang', 26: 'deagle', 27: 'sg552',
   28: 'ak47', 29: 'knife', 30: 'p90',
 };
+
+/**
+ * Kills read from the scoreboard, for demos that hold no DeathMsg (Condition Zero, F5): when a player's deaths go up by
+ * one, someone whose frags went up by one at the same moment killed him (down by one: a team kill); his own frags down
+ * by one with it = a suicide; nobody = the world (a fall, the bomb). A score drop to 0 : 0 is a restart. Weapon and
+ * headshot aren't in the scores, so they stay unknown ("" and false).
+ */
+export function killsFromScores(
+  scores: { time: number; id: number; frags: number; deaths: number }[],
+  rounds: { number: number; start: number }[],
+  liveStart?: number,
+): Kill[] {
+  const prev = new Map<number, { frags: number; deaths: number }>();
+  const changes: { time: number; id: number; df: number; dd: number }[] = [];
+  for (const e of scores) {
+    const was = prev.get(e.id);
+    prev.set(e.id, { frags: e.frags, deaths: e.deaths });
+    if (!was) continue;
+    const df = e.frags - was.frags, dd = e.deaths - was.deaths;
+    if (dd < 0 || (df < -1 && dd === 0)) continue; // a reset
+    if (df !== 0 || dd !== 0) changes.push({ time: e.time, id: e.id, df, dd });
+  }
+  const roundAt = (t: number) => [...rounds].reverse().find((r) => r.start <= t)?.number;
+  const kills: Kill[] = [];
+  const usedKiller = new Set<number>();
+  changes.forEach((v, i) => {
+    if (v.dd !== 1) return;
+    if (liveStart !== undefined && v.time < liveStart) return;
+    const near = (c: { time: number }) => Math.abs(c.time - v.time) <= 0.5;
+    let killer: number | null = null;
+    let suicide = false;
+    if (v.df === -1) { killer = v.id; suicide = true; }
+    else {
+      const k = changes.findIndex((c, j) => j !== i && !usedKiller.has(j) && c.id !== v.id && near(c) && (c.df === 1 || c.df === -1) && c.dd === 0);
+      if (k >= 0) { usedKiller.add(k); killer = changes[k].id; }
+    }
+    kills.push({ time: v.time, round: roundAt(v.time), killer, victim: v.id, headshot: false, weapon: '', suicide, teamKill: false });
+  });
+  return kills;
+}

@@ -93,6 +93,8 @@ export interface WatchInfo {
   /** viewdemo (one map: the game's demo panel works) or playdemo (map changes: speed set at the start). */
   mode: 'viewdemo' | 'playdemo';
   maps: string[];
+  /** F5: the game that plays it: "CS 1.6" or "Condition Zero". */
+  gameName: string;
   /** The demo will be fixed first (it isn't playable as is and has no fixed copy yet). */
   needsFix: boolean;
   /** Where the fixed copy is (or will be). */

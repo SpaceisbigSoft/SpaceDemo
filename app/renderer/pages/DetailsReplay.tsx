@@ -196,7 +196,7 @@ export function ReplayTab({ d, tagT, tagCT, start, combined, useCombined = true,
   const pct = (x: number) => (r ? `${((x - r.start) / Math.max(1, r.end - r.start)) * 100}%` : '0%');
   const feed = r ? r.kills.filter((k) => k.time <= t && t - k.time < 6) : [];
   const events = r ? [
-    ...r.kills.map((k) => ({ time: k.time, text: `${k.killer} → ${k.victim}`, sub: `${k.weapon}${k.headshot ? ' · headshot' : ''}`, team: k.killerTeam })),
+    ...r.kills.map((k) => ({ time: k.time, text: `${k.killer} → ${k.victim}`, sub: `${k.weapon || 'weapon not recorded'}${k.headshot ? ' · headshot' : ''}`, team: k.killerTeam })),
     ...r.bomb.filter((b) => b.kind === 'planted' || b.kind === 'defused' || b.kind === 'exploded').map((b) => ({ time: b.time, text: `Bomb ${b.kind}`, sub: '', team: undefined as 'T' | 'CT' | undefined })),
   ].sort((a, b) => a.time - b.time) : [];
   const roundIdx = rounds.indexOf(round);

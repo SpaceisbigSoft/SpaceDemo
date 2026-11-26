@@ -103,14 +103,14 @@ export function WatchDialog({ demo, onClose }: { demo: LibraryDemo; onClose: () 
             {w.problems.map((x) => <p key={x} className="problem" role="alert">{x}</p>)}
 
             <div className="modal-foot">
-              <span>Steam starts Counter-Strike with -insecure. Nothing is added to the game, and your original demo isn't changed.</span>
+              <span>Steam starts {w.gameName === 'CS 1.6' ? 'Counter-Strike' : w.gameName} with -insecure (VAC off). Nothing is added to the game, and your original demo isn't changed.</span>
               <span>If Counter-Strike is already open, close it first: Steam won't hand it a new demo.</span>
             </div>
             <div className="modal-actions">
               <button type="button" className="btn" onClick={onClose}>Cancel</button>
               <button type="button" className="btn primary" onClick={() => void start()} disabled={w.problems.length > 0 || running} data-testid="watch-start">
                 <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z" fill="currentColor" /></svg>
-                {w.needsFix ? 'Fix and watch' : 'Watch in CS 1.6'}
+                {w.needsFix ? 'Fix and watch' : `Watch in ${w.gameName}`}
               </button>
             </div>
           </>
