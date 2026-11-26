@@ -90,7 +90,7 @@ describe('kills from the scoreboard when a demo has no DeathMsg (F5, Condition Z
       s(20, 3, -1, 1), // 3 kills himself
       s(30, 2, 0, 2), // 2 dies to the world (no frag at that moment)
       s(40, 1, 4, 0), // bomb bonus (+3): not a kill
-      s(50, 1, 0, 0), s(50, 2, 0, 0), // restart
+      s(50, 1, 0, 0), s(50, 2, 0, 0), s(50, 3, 0, 0), // restart: everyone back to 0 : 0
       s(60, 3, 0, 1), s(60.2, 2, 1, 0), // 2 kills 3 after the restart
     ], [{ number: 1, start: 0 }, { number: 2, start: 25 }, { number: 1, start: 55 }]);
     expect(kills.map((k) => [k.time, k.round, k.killer, k.victim, k.suicide])).toEqual([
