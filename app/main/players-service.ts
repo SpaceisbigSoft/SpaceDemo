@@ -1,5 +1,6 @@
 // 5.p Players page: reads every library demo's players once (in the background thread), keeps them in a cache file,
 // and builds the totals with the owner's merges. Only reads demos.
+import { isCounterStrikeGame } from '../../engine/src/launch/games.js';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import type { DemoPlayers, PlayersView } from '../shared/api.js';
@@ -57,7 +58,7 @@ export class PlayersService {
   }
 
   private async run(): Promise<void> {
-    const rows = this.o.library.state().demos.filter((d) => d.info && d.info.gameDir.toLowerCase() === 'cstrike');
+    const rows = this.o.library.state().demos.filter((d) => d.info && isCounterStrikeGame(d.info.gameDir));
     const todo = rows.filter((d) => { const e = this.cache.get(d.key); return !e || e.size !== d.size; });
     if (!todo.length) return;
     this.progress = { done: 0, total: todo.length };

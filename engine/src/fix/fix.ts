@@ -33,7 +33,7 @@ export function gameResourceCheck(halfLifeDir?: string): (name: string) => boole
   const known = new Set(MISSING_IN_BUILD_10210);
   if (!halfLifeDir) return (name) => known.has(name.toLowerCase().replace(/\\/g, '/'));
   const index = new Set<string>();
-  for (const mod of ['cstrike', 'valve', 'cstrike_downloads']) {
+  for (const mod of ['cstrike', 'valve', 'cstrike_downloads', 'czero', 'czero_downloads']) {
     for (const sub of ['sprites', 'models']) {
       const root = join(halfLifeDir, mod, sub);
       if (!existsSync(root)) continue;

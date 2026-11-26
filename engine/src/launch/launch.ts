@@ -16,6 +16,7 @@ import { join, relative, resolve, sep } from 'node:path';
 import { inspectDemo } from '../inspect.js';
 import { writeNewFile } from '../fix/safe-output.js';
 import { CS16_APP_ID, type GameInstall, type SteamInstall } from './steam.js';
+import { gameOf, GAMES, type GameKind } from './games.js';
 import { cleanupCopies, DEMO_FOLDER, recordCopy, sha256 } from './cleanup.js';
 
 /** Our own folder inside cstrike. Nothing else in the game folder is ever written. */
@@ -48,7 +49,10 @@ export interface LaunchPlan {
   maps: string[];
   steamExe: string;
   args: string[];
-  cstrikeDir: string;
+  /** F5: which game plays it (Counter-Strike 1.6 or Condition Zero). */
+  game: GameKind;
+  /** That game's folder (cstrike or czero): the copy goes into its cdf_test folder. */
+  modDir: string;
   problems: string[];
   notes: string[];
 }
@@ -67,9 +71,9 @@ function inside(child: string, parent: string): boolean {
 }
 
 /** The command-line arguments for steam.exe. -insecure is always there (anti-cheat safety rule). */
-export function launchArgs(mode: PlayMode, gamePath: string, speed = 1): string[] {
+export function launchArgs(mode: PlayMode, gamePath: string, speed = 1, appId = CS16_APP_ID): string[] {
   if (!/^[A-Za-z0-9_\-/]+$/.test(gamePath)) throw new Error(`Demo name "${gamePath}" has characters the game console can't take.`);
-  const args = ['-applaunch', String(CS16_APP_ID), '-insecure', `+${mode}`, gamePath];
+  const args = ['-applaunch', String(appId), '-insecure', `+${mode}`, gamePath];
   if (mode === 'playdemo' && speed !== 1) args.push(String(speed));
   return args;
 }
@@ -80,8 +84,12 @@ export function planLaunch(fixedDemo: string, steam: SteamInstall, game: GameIns
   const notes: string[] = [];
   const bytes = new Uint8Array(readFileSync(fixedDemo));
   const report = (options.inspect ?? inspectDemo)(bytes);
-  if (report.networkProtocol !== 48) problems.push(`This demo is protocol ${report.networkProtocol}; today's CS 1.6 plays protocol 48. Fix it first (npm run fix).`);
-  if (report.gameDir.toLowerCase() !== 'cstrike') problems.push(`This demo is for "${report.gameDir}", not Counter-Strike.`);
+  const which = gameOf(report.gameDir);
+  const g = which ?? GAMES.cstrike;
+  if (report.networkProtocol !== 48) problems.push(`This demo is protocol ${report.networkProtocol}; today's ${g.name} plays protocol 48. Fix it first (npm run fix).`);
+  if (!which) problems.push(`This demo is for "${report.gameDir}", not Counter-Strike or Condition Zero.`);
+  const modDir = g.kind === 'czero' ? game.czeroDir ?? join(game.dir, 'czero') : game.cstrikeDir;
+  if (g.kind === 'czero' && !game.czeroDir) problems.push('This is a Condition Zero demo, and Condition Zero isn\'t installed (Steam app 80). Install it in Steam to watch it.');
   const maps = report.maps;
   let mode: PlayMode = options.mode && options.mode !== 'auto' ? options.mode : maps.length > 1 ? 'playdemo' : 'viewdemo';
   if (mode === 'viewdemo' && maps.length > 1) notes.push(`This demo changes map (${maps.join(' → ')}); viewdemo can't follow a map change, playdemo can.`);
@@ -89,7 +97,7 @@ export function planLaunch(fixedDemo: string, steam: SteamInstall, game: GameIns
   if (!(speed > 0 && speed <= 20)) problems.push(`Speed ${speed} isn't usable (choose between 0.1 and 20).`);
   if (mode === 'viewdemo' && speed !== 1) notes.push('viewdemo starts at normal speed; change the speed in the game\'s demo panel (press ~ to open the console).');
 
-  const folder = join(game.cstrikeDir, DEMO_FOLDER);
+  const folder = join(modDir, DEMO_FOLDER);
   const src = resolve(fixedDemo);
   let real = src;
   try { real = realpathSync(src); } catch { /* keep */ }
@@ -110,11 +118,11 @@ export function planLaunch(fixedDemo: string, steam: SteamInstall, game: GameIns
     }
     if (!copyNeeded) notes.push('An identical copy is already in the game\'s cdf_test folder; using it.');
   }
-  const baseForGame = existsSync(folder) ? realpathSync(game.cstrikeDir) : game.cstrikeDir;
+  const baseForGame = existsSync(folder) ? realpathSync(modDir) : modDir;
   const gamePath = relative(baseForGame, target).replace(/\\/g, '/').replace(/\.dem$/i, '');
   let args: string[] = [];
-  try { args = launchArgs(mode, gamePath, speed); } catch (e) { problems.push((e as Error).message); }
-  return { source: src, target, copyNeeded, gamePath, mode, speed, maps, steamExe: steam.exe, args, cstrikeDir: game.cstrikeDir, problems, notes };
+  try { args = launchArgs(mode, gamePath, speed, g.appId); } catch (e) { problems.push((e as Error).message); }
+  return { source: src, target, copyNeeded, gamePath, mode, speed, maps, steamExe: steam.exe, args, game: g.kind, modDir, problems, notes };
 }
 
 /** tasklist /FO CSV output lists hl.exe. */
@@ -141,21 +149,21 @@ export interface LaunchResult { started: boolean; message: string }
 export function launch(plan: LaunchPlan, deps: { gameRunning?: () => boolean; start?: (exe: string, args: string[]) => void; keepCopy?: boolean } = {}): LaunchResult {
   if (plan.problems.length) return { started: false, message: plan.problems.join(' ') };
   if ((deps.gameRunning ?? isGameRunning)()) {
-    return { started: false, message: 'Counter-Strike is already open. Close it first: Steam won\'t hand a new demo to a game that is already running.' };
+    return { started: false, message: 'Counter-Strike or Condition Zero is already open. Close it first: Steam won\'t hand a new demo to a game that is already running.' };
   }
   // Copies left from earlier playback (the game closed while nobody was watching) go first; the one needed now stays.
-  cleanupCopies(plan.cstrikeDir, { keep: [plan.target] });
+  cleanupCopies(plan.modDir, { keep: [plan.target] });
   if (plan.copyNeeded) {
     mkdirSync(resolve(plan.target, '..'), { recursive: true });
     const bytes = new Uint8Array(readFileSync(plan.source));
     // A new file in our own cdf_test folder; never over an existing file, never the person's original.
     writeNewFile([plan.source], plan.target, bytes);
-    if (!deps.keepCopy) recordCopy(plan.cstrikeDir, plan.target, bytes, plan.source);
+    if (!deps.keepCopy) recordCopy(plan.modDir, plan.target, bytes, plan.source);
   }
   const start = deps.start ?? ((exe, args) => { spawn(exe, args, { detached: true, stdio: 'ignore' }).unref(); });
   start(plan.steamExe, plan.args);
   const how = plan.mode === 'viewdemo'
     ? ' Open the console (~) to show the game\'s demo panel: timeline, play/pause, speed.'
     : ' This demo changes map, so it plays with playdemo: no demo panel; the speed is set at the start.';
-  return { started: true, message: `Starting Counter-Strike with ${plan.mode} ${plan.gamePath}${plan.mode === 'playdemo' && plan.speed !== 1 ? ` at x${plan.speed}` : ''}.${how}` };
+  return { started: true, message: `Starting ${GAMES[plan.game].name} with ${plan.mode} ${plan.gamePath}${plan.mode === 'playdemo' && plan.speed !== 1 ? ` at x${plan.speed}` : ''}.${how}` };
 }

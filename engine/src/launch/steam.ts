@@ -14,6 +14,8 @@ import { join, normalize, resolve } from 'node:path';
 import { parseVdf, vdfObject, vdfString, type VdfObject } from './vdf.js';
 
 export const CS16_APP_ID = 10;
+/** Counter-Strike: Condition Zero (F5). Installs into the same Half-Life folder, as czero. */
+export const CZ_APP_ID = 80;
 
 /** Reads one registry value (Windows). Returns undefined when the key or value doesn't exist. Replaceable in tests. */
 export type RegistryReader = (key: string, value: string) => string | undefined;
@@ -55,6 +57,8 @@ export interface GameInstall {
   };
   /** cstrike\steam.inf PatchVersion, e.g. "1.1.2.7". */
   patchVersion?: string;
+  /** F5: the czero folder when Condition Zero is installed in the same Half-Life folder (has liblist.gam). */
+  czeroDir?: string;
 }
 
 export interface FindResult {
@@ -235,6 +239,11 @@ export function findGame(options: FindOptions = {}): FindResult {
   }
   if (!steam && !s.problems.length) problems.unshift('Steam wasn\'t found. Install Steam, or choose the Steam folder by hand.');
   if (steam && !libraries.length) libraries = steamLibraries(steam.dir, platform);
+
+  if (game) {
+    const cz = join(game.dir, 'czero');
+    if (isFile(join(cz, 'liblist.gam'))) game.czeroDir = cz;
+  }
 
   const m = game?.manifest;
   if (m?.stateFlags !== undefined) {

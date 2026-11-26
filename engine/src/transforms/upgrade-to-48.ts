@@ -308,7 +308,7 @@ export function upgradeTo48(demo: DemoFile, options: UpgradeOptions = {}): { dem
   const P = demo.header.networkProtocol;
   if (P === TARGET_PROTOCOL) throw new UnsupportedDemoError('This demo already uses protocol 48.');
   if (P < 41 || P > 47) throw new UnsupportedDemoError(`Network protocol ${P} is not supported yet (supported: 41-47).`);
-  if (demo.header.gameDir !== 'cstrike') throw new UnsupportedDemoError(`Only Counter-Strike demos are supported (this one is "${demo.header.gameDir}").`);
+  if (demo.header.gameDir !== 'cstrike' && demo.header.gameDir !== 'czero') throw new UnsupportedDemoError(`Only Counter-Strike and Condition Zero demos are supported (this one is "${demo.header.gameDir}").`);
   if (demo.sections.length < 2) throw new UnsupportedDemoError('The demo has no playback section.');
 
   const state = createState(P, demo.header.gameDir);

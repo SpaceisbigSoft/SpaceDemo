@@ -42,6 +42,7 @@ if (cleanupOnly) {
   if (!found.game) process.exit(2);
   if (isGameRunning()) { console.log('Counter-Strike is still open; close it first.'); process.exit(2); }
   report(cleanupCopies(found.game.cstrikeDir));
+  if (found.game.czeroDir) report(cleanupCopies(found.game.czeroDir));
   process.exit(0);
 }
 if (!found.steam || !found.game) process.exit(2);
@@ -68,4 +69,4 @@ if (keep || noWait) {
 console.log('Waiting for Counter-Strike to close...');
 const end = await waitForGameClose(isGameRunning);
 if (end === 'never-started') console.log('The game didn\'t start within 2 minutes; the copy is removed the next time you play a demo (or with --cleanup).');
-else report(cleanupCopies(found.game.cstrikeDir));
+else report(cleanupCopies(plan.modDir));

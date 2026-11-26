@@ -42,10 +42,11 @@ export class WatchService {
     if (!i) return { error: demo.error ?? 'This demo is still being read.' };
     const problems: string[] = [];
     const warnings: string[] = [];
-    if (demo.status === 'not-cs') problems.push(`This demo is for "${i.gameDir}", not Counter-Strike.`);
+    if (demo.status === 'not-cs') problems.push(`This demo is for "${i.gameDir}", not Counter-Strike or Condition Zero.`);
     const found = this.d.findGame();
     if (!found.steam) problems.push('Steam wasn\'t found.');
     if (!found.game) problems.push('Counter-Strike 1.6 wasn\'t found (see Settings).');
+    else if (i.gameDir.toLowerCase() === 'czero' && !found.game.czeroDir) problems.push('This is a Condition Zero demo, and Condition Zero isn\'t installed (Steam app 80). Install it in Steam to watch it.');
     // 0.8: old map versions found in the map pool are put in place when the demo is fixed; only missing ones need a warning.
     if (demo.map && (demo.map.kind === 'bad' || demo.map.kind === 'warn')) {
       warnings.push(`This demo needs ${demo.map.kind === 'bad' ? `the map ${i.map}, which isn't found` : `an older version of ${i.map}, which isn't found`}. Add a folder with old maps in Settings → Old map versions, or the game may stop when it loads the map.`);
@@ -120,7 +121,7 @@ export class WatchService {
 
       // When the game closes, remove the copy we put in cdf_test (unless the person asked to keep it).
       void waitForGameClose(running, { sleep: this.d.sleep }).then((how) => {
-        const removed = how === 'closed' && !options.keepCopy ? cleanupCopies(plan.cstrikeDir).removed.length : 0;
+        const removed = how === 'closed' && !options.keepCopy ? cleanupCopies(plan.modDir).removed.length : 0;
         say({ stage: 'done', message: how === 'never-started' ? 'The game didn\'t start (or closed at once).' : `Counter-Strike closed.${removed ? ' The copy in the game folder was removed.' : ''}`, done, notes });
       });
       return playing;

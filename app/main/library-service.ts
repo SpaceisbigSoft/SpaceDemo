@@ -31,7 +31,8 @@ export interface LibraryServiceOptions {
 /** The game's own map folders (installed and downloaded maps). */
 export function gameMapFolders(gameDir: string | undefined): string[] {
   if (!gameDir) return [];
-  return ['cstrike/maps', 'cstrike_downloads/maps'].map((d) => join(gameDir, d)).filter((d) => existsSync(d));
+  // F5: Condition Zero's maps too (maps are matched by name and checksum, so the two games' maps don't mix up).
+  return ['cstrike/maps', 'cstrike_downloads/maps', 'czero/maps', 'czero_downloads/maps'].map((d) => join(gameDir, d)).filter((d) => existsSync(d));
 }
 
 export class LibraryService {
@@ -188,7 +189,7 @@ export class LibraryService {
     const m = this.maps ? matchMap(this.maps, info.map, info.mapChecksum) : undefined;
     const mapFile = m && (m.status === 'ok' || m.status === 'renamed') ? m.file.path : undefined;
     const mapIsInstalled = !!mapFile && m!.status === 'ok' && gameMaps.some((d) => mapFile.toLowerCase().startsWith(d));
-    const overviewTxt = gameDir ? join(gameDir, 'cstrike', 'overviews', `${info.map}.txt`) : undefined;
+    const overviewTxt = gameDir ? join(gameDir, info.gameDir.toLowerCase() === 'czero' ? 'czero' : 'cstrike', 'overviews', `${info.map}.txt`) : undefined;
     return { key, file: row.candidate.file, zipEntry: row.candidate.zipEntry, mapFile, overviewTxt, mapIsInstalled };
   }
 

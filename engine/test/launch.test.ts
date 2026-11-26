@@ -188,6 +188,40 @@ describe('launching (3.2)', () => {
   });
 });
 
+describe('Condition Zero demos (F5)', () => {
+  const czInspect = (b: Uint8Array) => ({ ...fakeInspect(b), gameDir: 'czero' });
+  it('finds Condition Zero next to Counter-Strike and plays its demos there (app 80, -insecure, czero\\cdf_test)', () => {
+    const pc = fakePc();
+    expect(findGame({ steamDir: pc.steam, platform: 'linux' }).game!.czeroDir).toBeUndefined();
+    mkdirSync(join(pc.game, 'czero'));
+    writeFileSync(join(pc.game, 'czero', 'liblist.gam'), 'game "Condition Zero"\nfallback_dir "cstrike"\n');
+    const found = findGame({ steamDir: pc.steam, platform: 'linux' });
+    expect(found.game!.czeroDir).toBe(join(pc.game, 'czero'));
+    const demo = join(pc.root, 'cz_test1.dem');
+    writeFileSync(demo, buildTinyDemo(48));
+    const plan = planLaunch(demo, found.steam!, found.game!, { inspect: czInspect });
+    expect(plan.problems).toEqual([]);
+    expect(plan.game).toBe('czero');
+    expect(plan.args).toEqual(['-applaunch', '80', '-insecure', '+viewdemo', 'cdf_test/cz_test1']);
+    let started: string[] = [];
+    const r = launch(plan, { gameRunning: () => false, start: (_e, a) => { started = a; } });
+    expect(r.message).toMatch(/Condition Zero/);
+    expect(started[1]).toBe('80');
+    expect(existsSync(join(pc.game, 'czero', 'cdf_test', 'cz_test1.dem'))).toBe(true);
+    expect(existsSync(join(pc.game, 'cstrike', 'cdf_test', 'cz_test1.dem'))).toBe(false);
+    expect(cleanupCopies(plan.modDir).removed.length).toBe(1);
+  });
+  it('says plainly when Condition Zero is not installed, and refuses other games', () => {
+    const pc = fakePc();
+    const found = findGame({ steamDir: pc.steam, platform: 'linux' });
+    const demo = join(pc.root, 'cz.dem');
+    writeFileSync(demo, buildTinyDemo(48));
+    expect(planLaunch(demo, found.steam!, found.game!, { inspect: czInspect }).problems.join(' ')).toMatch(/Condition Zero isn't installed/);
+    const hl = planLaunch(demo, found.steam!, found.game!, { inspect: (b) => ({ ...fakeInspect(b), gameDir: 'valve' }) });
+    expect(hl.problems.join(' ')).toMatch(/not Counter-Strike or Condition Zero/);
+  });
+});
+
 
 import { cleanupCopies, manifestFile, waitForGameClose } from '../src/launch/cleanup.js';
 

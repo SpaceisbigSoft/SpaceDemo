@@ -1,6 +1,7 @@
 // Demo library (plan 4.3): finds demos in the person's folders (loose .dem files and .dem files inside .zip files),
 // sums up what the inspector says about each, merges identical copies, checks the map and keeps a cache so the next
 // start is instant. Everything here only reads the person's files; the only file written is our own cache.
+import { isCounterStrikeGame } from '../../engine/src/launch/games.js';
 import { mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, extname, join } from 'node:path';
 import type { InspectReport } from '../../engine/src/inspect.js';
@@ -121,7 +122,7 @@ export function summarize(r: InspectReport): DemoSummary {
 export function demoStatus(info: DemoSummary | undefined, error: string | undefined): DemoStatus {
   if (error) return 'unreadable';
   if (!info) return 'waiting';
-  if (info.gameDir.toLowerCase() !== 'cstrike') return 'not-cs';
+  if (!isCounterStrikeGame(info.gameDir)) return 'not-cs'; // F5: Condition Zero (czero) counts too
   if (!info.directoryOk) return 'damaged';
   if (info.networkProtocol < CURRENT_PROTOCOL) return 'needs-fix';
   // Old-format voice (Miles, Speex) isn't heard in today's game until it's put back as Steam voice (2.8, 2.17).

@@ -86,6 +86,8 @@ describe('status and map', () => {
     expect(demoStatus(info({ networkProtocol: 48, voiceCodec: 'voice_speex', talkBursts: 0 }), undefined)).toBe('plays');
     expect(demoStatus(info({ networkProtocol: 48, directoryOk: false }), undefined)).toBe('damaged');
     expect(demoStatus(info({ gameDir: 'valve' }), undefined)).toBe('not-cs');
+    // F5: Condition Zero demos are Counter-Strike demos too.
+    expect(demoStatus(info({ gameDir: 'czero', networkProtocol: 48, voiceCodec: '', talkBursts: 0 }), undefined)).toBe('plays');
   });
 
   it('describes where the map is', () => {
