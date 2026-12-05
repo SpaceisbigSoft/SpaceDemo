@@ -81,12 +81,16 @@ export const SVC_SERVER_INFO = 40;
 /**
  * Spike variant (plan F6, 2026-12-04): CS2 refuses old demos at CSVCMsg_ServerInfo with "Network version N is
  * incompatible" (field 1 = the recording's network version). Write a copy whose ServerInfo says `version` instead.
- * Whether the rest of the demo then plays is what the owner's test decides.
+ * Whether the rest of the demo then plays is what the owner's test decides. `alsoHeader` also sets the file header's
+ * patch_version (field 2): CS2 looks up an old map version by it (maps/workshop_compatibility_versions.txt) and
+ * tries to download that Workshop map before playing.
  */
-export function setCs2NetworkVersion(inPath: string, outPath: string, version: number): { changed: number; outBytes: number } {
+export function setCs2NetworkVersion(inPath: string, outPath: string, version: number, alsoHeader = false): { changed: number; outBytes: number } {
   let changed = 0;
   const r = writeEdited(inPath, outPath, (f) =>
-    editPacketFrame(f, (t) => t === SVC_SERVER_INFO, (data, msgs) => {
+    alsoHeader && f.cmd === DemCmd.FileHeader
+      ? (changed++, rebuildFrame(f, setVarintField(payloadOf(f), 2, version)))
+      : editPacketFrame(f, (t) => t === SVC_SERVER_INFO, (data, msgs) => {
       if (!msgs.some((m) => m.type === SVC_SERVER_INFO)) return undefined;
       return rewriteNetMessages(data, msgs, (m) => {
         if (m.type !== SVC_SERVER_INFO) return undefined;
