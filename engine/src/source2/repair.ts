@@ -10,8 +10,8 @@
 //     at bytes 8 and 12 are moved to the new FileInfo / SpawnGroups frame positions.
 import { openSync, writeSync, closeSync, existsSync } from 'node:fs';
 import { FileFrames, DemCmd, payloadOf, packetData, DEM_IS_COMPRESSED, type Cs2Frame } from './demo.js';
-import { readNetMessages, dropNetMessages } from './netmsg.js';
-import { fields, replaceBytesField, varintBytes, ProtoError } from './proto.js';
+import { readNetMessages, dropNetMessages, rewriteNetMessages, type NetMsg } from './netmsg.js';
+import { fields, replaceBytesField, varintBytes, setVarintField, ProtoError } from './proto.js';
 import { snappyCompress } from './snappy.js';
 
 export const REMOVE_ALL_DECALS = 138;
@@ -40,6 +40,95 @@ export interface Cs2RepairReport {
   /** Recording was cut off: the file ends inside a frame or has no Stop frame. */
   cutOff: boolean;
   outBytes?: number;
+}
+
+/** Rebuild a stored frame around a new (uncompressed) payload; command and tick bytes stay identical. */
+function rebuildFrame(f: Cs2Frame, newPayload: Uint8Array): Uint8Array {
+  const stored = f.compressed ? snappyCompress(newPayload) : newPayload;
+  let p = 0;
+  const skip = () => {
+    while (f.head[p] & 0x80) p++;
+    p++;
+  };
+  skip();
+  skip();
+  const cmdTick = f.head.subarray(0, p);
+  const size = varintBytes(stored.length);
+  const out = new Uint8Array(cmdTick.length + size.length + stored.length);
+  out.set(cmdTick, 0);
+  out.set(size, cmdTick.length);
+  out.set(stored, cmdTick.length + size.length);
+  return out;
+}
+
+/** A packet frame with its netmessage bitstream replaced by `edit` (undefined = unchanged). */
+function editPacketFrame(f: Cs2Frame, wanted: (t: number) => boolean, edit: (data: Uint8Array, msgs: NetMsg[]) => Uint8Array | undefined): Uint8Array | undefined {
+  if (f.cmd !== DemCmd.Packet && f.cmd !== DemCmd.SignonPacket && f.cmd !== DemCmd.FullPacket) return undefined;
+  const payload = payloadOf(f);
+  const pd = packetData(f.cmd, payload);
+  if (!pd) return undefined;
+  const { msgs } = readNetMessages(pd.data, wanted);
+  const newData = edit(pd.data, msgs);
+  if (!newData) return undefined;
+  const newPayload = pd.outer
+    ? replaceBytesField(payload, pd.outer, replaceBytesField(pd.outer.bytes!, pd.field, newData))
+    : replaceBytesField(payload, pd.field, newData);
+  return rebuildFrame(f, newPayload);
+}
+
+export const SVC_SERVER_INFO = 40;
+
+/**
+ * Spike variant (plan F6, 2026-12-04): CS2 refuses old demos at CSVCMsg_ServerInfo with "Network version N is
+ * incompatible" (field 1 = the recording's network version). Write a copy whose ServerInfo says `version` instead.
+ * Whether the rest of the demo then plays is what the owner's test decides.
+ */
+export function setCs2NetworkVersion(inPath: string, outPath: string, version: number): { changed: number; outBytes: number } {
+  let changed = 0;
+  const r = writeEdited(inPath, outPath, (f) =>
+    editPacketFrame(f, (t) => t === SVC_SERVER_INFO, (data, msgs) => {
+      if (!msgs.some((m) => m.type === SVC_SERVER_INFO)) return undefined;
+      return rewriteNetMessages(data, msgs, (m) => {
+        if (m.type !== SVC_SERVER_INFO) return undefined;
+        changed++;
+        return setVarintField(m.payload, 1, version);
+      });
+    }),
+  );
+  return { changed, outBytes: r.outBytes };
+}
+
+/** Copy a demo frame by frame, replacing frames `edit` returns new bytes for; header offsets follow. */
+export function writeEdited(inPath: string, outPath: string, edit: (f: Cs2Frame) => Uint8Array | undefined): { outBytes: number; edited: number } {
+  if (existsSync(outPath)) throw new Error(`${outPath} already exists (SpaceDemo never overwrites)`);
+  const ff = new FileFrames(inPath);
+  const fd = openSync(outPath, 'wx');
+  let out = 16;
+  let fileInfoNew = 0;
+  let spawnNew = 0;
+  let edited = 0;
+  try {
+    writeSync(fd, new Uint8Array(16), 0, 16, 0);
+    for (const f of ff.frames()) {
+      if (f.offset === ff.fileInfoOffset) fileInfoNew = out;
+      if (f.offset === ff.spawnGroupsOffset) spawnNew = out;
+      const e = edit(f);
+      if (e) edited++;
+      const bytes = e ?? concat(f.head, f.raw);
+      writeSync(fd, bytes, 0, bytes.length, out);
+      out += bytes.length;
+    }
+    const head = new Uint8Array(16);
+    head.set(ff.read(0, 8), 0);
+    const dv = new DataView(head.buffer);
+    dv.setInt32(8, ff.fileInfoOffset === 0 ? 0 : fileInfoNew, true);
+    dv.setInt32(12, ff.spawnGroupsOffset === 0 ? 0 : spawnNew, true);
+    writeSync(fd, head, 0, 16, 0);
+  } finally {
+    closeSync(fd);
+    ff.close();
+  }
+  return { outBytes: out, edited };
 }
 
 /** The frame with a dropped-138 packet rebuilt, or undefined when it has nothing to drop. */

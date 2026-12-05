@@ -93,6 +93,8 @@ export interface NetMsg {
   type: number;
   /** Bit range of the whole record (type + size + payload). */
   startBit: number;
+  /** Bit just past the type (UBitVar), where the size varint starts. */
+  typeEndBit: number;
   endBit: number;
   payload: Uint8Array;
 }
@@ -105,6 +107,7 @@ export function readNetMessages(data: Uint8Array, wantPayload: (type: number) =>
   while (r.left > 8) {
     const startBit = r.pos;
     const type = r.ubitvar();
+    const typeEndBit = r.pos;
     const size = r.varint();
     let payload = empty;
     if (wantPayload(type)) payload = r.bytes(size);
@@ -112,7 +115,7 @@ export function readNetMessages(data: Uint8Array, wantPayload: (type: number) =>
       if (size * 8 > r.left) throw new NetMsgError('message runs past the end of the packet');
       r.pos += size * 8;
     }
-    msgs.push({ type, startBit, endBit: r.pos, payload });
+    msgs.push({ type, startBit, typeEndBit, endBit: r.pos, payload });
   }
   return { msgs, tailBit: r.pos };
 }
@@ -125,5 +128,29 @@ export function readNetMessages(data: Uint8Array, wantPayload: (type: number) =>
 export function dropNetMessages(data: Uint8Array, msgs: NetMsg[], drop: (m: NetMsg) => boolean): Uint8Array {
   const w = new BitOut();
   for (const m of msgs) if (!drop(m)) w.copy(data, m.startBit, m.endBit);
+  return w.bytes();
+}
+
+/**
+ * The packet bitstream with some records' payloads replaced: `change` returns a new payload (or undefined to keep the
+ * record's exact bits). A changed record keeps its original type bits; its size varint and payload are written anew.
+ */
+export function rewriteNetMessages(data: Uint8Array, msgs: NetMsg[], change: (m: NetMsg) => Uint8Array | undefined): Uint8Array {
+  const w = new BitOut();
+  for (const m of msgs) {
+    const p = change(m);
+    if (!p) {
+      w.copy(data, m.startBit, m.endBit);
+      continue;
+    }
+    w.copy(data, m.startBit, m.typeEndBit);
+    let n = p.length;
+    while (n >= 0x80) {
+      w.write((n & 0x7f) | 0x80, 8);
+      n = Math.floor(n / 128);
+    }
+    w.write(n, 8);
+    for (const b of p) w.write(b, 8);
+  }
   return w.bytes();
 }

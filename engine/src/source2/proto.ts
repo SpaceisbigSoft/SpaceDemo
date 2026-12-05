@@ -103,3 +103,23 @@ export function replaceBytesField(b: Uint8Array, field: ProtoField, newBytes: Ui
   out.set(b.subarray(field.end), o);
   return out;
 }
+
+/** Rebuild a message with the first varint field `num` set to `value` (added at the end if missing). */
+export function setVarintField(b: Uint8Array, num: number, value: number): Uint8Array {
+  const key = varintBytes(num * 8);
+  const val = varintBytes(value);
+  for (const f of fields(b)) {
+    if (f.num !== num || f.wire !== 0) continue;
+    const out = new Uint8Array(f.start + key.length + val.length + (b.length - f.end));
+    out.set(b.subarray(0, f.start), 0);
+    out.set(key, f.start);
+    out.set(val, f.start + key.length);
+    out.set(b.subarray(f.end), f.start + key.length + val.length);
+    return out;
+  }
+  const out = new Uint8Array(b.length + key.length + val.length);
+  out.set(b, 0);
+  out.set(key, b.length);
+  out.set(val, b.length + key.length);
+  return out;
+}
