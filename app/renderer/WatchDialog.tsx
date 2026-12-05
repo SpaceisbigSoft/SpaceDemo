@@ -110,7 +110,13 @@ export function WatchDialog({ demo, onClose }: { demo: LibraryDemo; onClose: () 
                   )}
                   <li>Or: in Steam, right-click Counter-Strike 2 → Properties → Game Versions &amp; Betas, choose <strong>{cs2.build}</strong> and let it finish. After adding, switch it back to "Default Public Version".</li>
                 </ol>}
-                <span className="note">{cs2.setup.steamIsOnIt ? `Steam's CS2 is on ${cs2.build} now: ready to add.` : cs2.setup.downloaded ? 'Steam\'s download is ready to add.' : 'Not ready yet: Steam\'s CS2 is on another version and nothing is downloaded.'}</span>
+                <span className="note" role="status" aria-live="polite" data-testid="watch-cs2-ready">
+                  {cs2.setup.steamIsOnIt ? `Ready: Steam's CS2 is on ${cs2.build} now.`
+                    : cs2.setup.downloaded ? 'Ready: Steam\'s download is complete.'
+                    : cs2.setup.steamUpdating ? `Not ready yet: Steam is still downloading CS2${cs2.setup.steamPatch ? ` (its files are ${cs2.setup.steamPatch} so far)` : ''}. Wait until it finishes, then press Check again.`
+                    : `Not ready yet: Steam's CS2 is on ${cs2.setup.steamPatch ?? 'another version'}, not ${cs2.build}${cs2.setup.commands.length ? ', and nothing is downloaded' : ''}.`}
+                  {' '}(checked {new Date(cs2.setup.checkedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })})
+                </span>
                 <div className="modal-actions">
                   <button type="button" className="btn" onClick={() => void window.spacedemo.getWatchInfo(demo.key).then(setInfo)} disabled={adding}>Check again</button>
                   <button type="button" className="btn primary" onClick={() => void addBuild()} disabled={adding || !(cs2.setup.steamIsOnIt || cs2.setup.downloaded)} data-testid="watch-cs2-add">Add CS2 {cs2.build}</button>

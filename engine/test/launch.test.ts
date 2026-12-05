@@ -132,8 +132,8 @@ describe('finding Steam and CS 1.6 (3.1)', () => {
 
 describe('launching (3.2)', () => {
   it('always passes -insecure and only console-safe names', () => {
-    expect(launchArgs('viewdemo', 'cdf_test/MoD_CTside')).toEqual(['-applaunch', '10', '-insecure', '+viewdemo', 'cdf_test/MoD_CTside']);
-    expect(launchArgs('playdemo', 'cdf_test/x', 2)).toEqual(['-applaunch', '10', '-insecure', '+playdemo', 'cdf_test/x', '2']);
+    expect(launchArgs('viewdemo', 'cdf_test/MoD_CTside')).toEqual(['-applaunch', '10', '-insecure', '-console', '+viewdemo', 'cdf_test/MoD_CTside']);
+    expect(launchArgs('playdemo', 'cdf_test/x', 2)).toEqual(['-applaunch', '10', '-insecure', '-console', '+playdemo', 'cdf_test/x', '2']);
     expect(() => launchArgs('viewdemo', 'cdf_test/a b')).toThrow();
     expect(safeDemoName('C:\\d\\i69 vs MoD (de_train).dem')).toBe('i69_vs_MoD_de_train');
   });
@@ -153,7 +153,7 @@ describe('launching (3.2)', () => {
     const r = launch(plan, { gameRunning: () => false, start: (_e, a) => { started = a; } });
     expect(r.started).toBe(true);
     expect(r.message).toMatch(/demo panel/);
-    expect(started).toEqual(['-applaunch', '10', '-insecure', '+viewdemo', 'cdf_test/i69_vs_MoD']);
+    expect(started).toEqual(['-applaunch', '10', '-insecure', '-console', '+viewdemo', 'cdf_test/i69_vs_MoD']);
     expect(readFileSync(join(pc.game, 'cstrike', 'cdf_test', 'i69_vs_MoD.dem'))).toEqual(Buffer.from(demoBytes));
     expect(readFileSync(original)).toEqual(Buffer.from(demoBytes));
     // Second time: identical copy is reused; a demo already inside cdf_test plays in place.
@@ -169,7 +169,7 @@ describe('launching (3.2)', () => {
     writeFileSync(two, buildTinyDemo(48, 2));
     const plan = planLaunch(two, found.steam!, found.game!, { inspect: fakeInspect, speed: 2 });
     expect(plan.mode).toBe('playdemo');
-    expect(plan.args).toEqual(['-applaunch', '10', '-insecure', '+playdemo', 'cdf_test/two', '2']);
+    expect(plan.args).toEqual(['-applaunch', '10', '-insecure', '-console', '+playdemo', 'cdf_test/two', '2']);
   });
   it('refuses unfixed demos and a running game', () => {
     const pc = fakePc();
@@ -202,7 +202,7 @@ describe('Condition Zero demos (F5)', () => {
     const plan = planLaunch(demo, found.steam!, found.game!, { inspect: czInspect });
     expect(plan.problems).toEqual([]);
     expect(plan.game).toBe('czero');
-    expect(plan.args).toEqual(['-applaunch', '80', '-insecure', '+viewdemo', 'cdf_test/cz_test1']);
+    expect(plan.args).toEqual(['-applaunch', '80', '-insecure', '-console', '+viewdemo', 'cdf_test/cz_test1']);
     let started: string[] = [];
     const r = launch(plan, { gameRunning: () => false, start: (_e, a) => { started = a; } });
     expect(r.message).toMatch(/Condition Zero/);

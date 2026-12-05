@@ -181,8 +181,8 @@ describe('making a build copy', () => {
 
 describe('launching', () => {
   it('a copy starts its own cs2.exe; Steam\'s CS2 starts through Steam; always -insecure', () => {
-    expect(cs2Args(inst('copy', '1.40.8.8'), 'cdf_test/a')).toEqual(['-insecure', '-condebug', '+playdemo', 'cdf_test/a']);
-    expect(cs2Args(inst('steam', '1.42.0.1'), 'cdf_test/a')).toEqual(['-applaunch', '730', '-insecure', '-condebug', '+playdemo', 'cdf_test/a']);
+    expect(cs2Args(inst('copy', '1.40.8.8'), 'cdf_test/a')).toEqual(['-insecure', '-console', '-condebug', '+playdemo', 'cdf_test/a']);
+    expect(cs2Args(inst('steam', '1.42.0.1'), 'cdf_test/a')).toEqual(['-applaunch', '730', '-insecure', '-console', '-condebug', '+playdemo', 'cdf_test/a']);
     expect(() => cs2Args(inst('copy', '1.40.8.8'), 'a b')).toThrow();
   });
   it('copies the demo into csgo\\cdf_test, reuses an identical copy, and cleans up after', () => {

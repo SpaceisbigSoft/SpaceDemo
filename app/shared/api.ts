@@ -122,6 +122,11 @@ export interface Cs2WatchInfo {
     folder: string;
     /** Steam's CS2 is on this version right now: SpaceDemo can copy it (the "Add" button). */
     steamIsOnIt: boolean;
+    /** The version Steam's CS2 is on right now (its files), and whether Steam is still downloading. */
+    steamPatch?: string;
+    steamUpdating?: boolean;
+    /** When this was checked (ms), so "Check again" visibly answers. */
+    checkedAt: number;
     /** The download_depot lines for Steam's console, when known. */
     commands: string[];
     /** Steam has finished those downloads: SpaceDemo can add them (the "Add" button). */

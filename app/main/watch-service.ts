@@ -78,6 +78,9 @@ export class WatchService {
     const setupFor = (b: Cs2SteamBuild) => ({
       folder: place.folder ? join(place.folder, b.patch) : '',
       steamIsOnIt: !!steam && steam.patch === b.patch && !steam.updatePending,
+      steamPatch: steam?.patch,
+      steamUpdating: steam?.updatePending,
+      checkedAt: Date.now(),
       commands: downloadCommands(b),
       downloaded: !!place.steamDir && !!b.depots?.length && b.depots.every((d) => existsSync(depotFolder(place.steamDir!, d.depot))),
     });
@@ -89,10 +92,10 @@ export class WatchService {
       return { cs2: { build: c.install.patch ?? c.build?.patch ?? '?', playsIn: where, exact: c.exact, note: c.note, setup: offer }, problems, warnings, install: c.install, build: c.build };
     }
     const b = c.build;
-    const { folder, steamIsOnIt, downloaded } = setupFor(b);
+    const setup = setupFor(b);
     if (!place.folder) problems.push('There is no folder for CS2 version copies (Steam\'s CS2 wasn\'t found).');
     problems.push(`This demo needs CS2 ${b.patch}, which isn't on this PC yet. Add it once with the steps above; after that, Watch plays it with one click.`);
-    return { cs2: { build: b.patch, exact: true, note: c.note, setup: { folder, steamIsOnIt, commands: downloadCommands(b), downloaded } }, problems, warnings, build: b };
+    return { cs2: { build: b.patch, exact: true, note: c.note, setup }, problems, warnings, build: b };
   }
 
   info(key: string): WatchInfo | { error: string } {

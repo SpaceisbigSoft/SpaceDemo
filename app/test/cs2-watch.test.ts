@@ -80,7 +80,7 @@ describe('CS2 demos: library and Watch (option A)', () => {
     const p1 = await watch.watch(inferno.key);
     expect(p1.stage).toBe('playing');
     expect(started[0].exe).toBe(join(builds, '1.40.8.8', 'game', 'bin', 'win64', 'cs2.exe'));
-    expect(started[0].args).toEqual(['-insecure', '-condebug', '+playdemo', 'cdf_test/inferno']);
+    expect(started[0].args).toEqual(['-insecure', '-console', '-condebug', '+playdemo', 'cdf_test/inferno']);
     expect(existsSync(join(builds, '1.40.8.8', 'game', 'csgo', 'cdf_test', 'inferno.dem'))).toBe(true);
 
     // nuke: 1.41.2.9 isn't here: the setup steps, and Add can't run yet.

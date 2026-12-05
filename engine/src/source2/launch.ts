@@ -28,10 +28,10 @@ export interface Cs2LaunchPlan {
   problems: string[];
 }
 
-/** Arguments; -insecure is always there (anti-cheat rule). */
+/** Arguments; -insecure is always there (anti-cheat rule); -console too (owner, 2026-12-05: always with the console). */
 export function cs2Args(install: Cs2Install, gamePath: string): string[] {
   if (!/^[A-Za-z0-9_\-/]+$/.test(gamePath)) throw new Error(`Demo name "${gamePath}" has characters the game console can't take.`);
-  const play = ['-insecure', '-condebug', '+playdemo', gamePath];
+  const play = ['-insecure', '-console', '-condebug', '+playdemo', gamePath];
   return install.kind === 'steam' ? ['-applaunch', String(CS2_APP_ID), ...play] : play;
 }
 

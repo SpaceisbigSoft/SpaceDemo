@@ -70,10 +70,11 @@ function inside(child: string, parent: string): boolean {
   return !!rel && !rel.startsWith('..') && !rel.includes(':') && !rel.startsWith(sep);
 }
 
-/** The command-line arguments for steam.exe. -insecure is always there (anti-cheat safety rule). */
+/** The command-line arguments for steam.exe. -insecure is always there (anti-cheat safety rule); -console too (owner,
+ *  2026-12-05: the games always start with the console enabled). */
 export function launchArgs(mode: PlayMode, gamePath: string, speed = 1, appId = CS16_APP_ID): string[] {
   if (!/^[A-Za-z0-9_\-/]+$/.test(gamePath)) throw new Error(`Demo name "${gamePath}" has characters the game console can't take.`);
-  const args = ['-applaunch', String(appId), '-insecure', `+${mode}`, gamePath];
+  const args = ['-applaunch', String(appId), '-insecure', '-console', `+${mode}`, gamePath];
   if (mode === 'playdemo' && speed !== 1) args.push(String(speed));
   return args;
 }

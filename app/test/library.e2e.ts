@@ -411,7 +411,7 @@ describe.skipIf(!zips)('library screen', () => {
     expect(text).toContain('Open the console (~)');
     await shot('13 watch playing');
     const log = readFileSync(join(dataDir, 'launch-log.txt'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
-    expect(log[0].args).toEqual(['-applaunch', '10', '-insecure', '+viewdemo', 'cdf_test/modTside_fixed']);
+    expect(log[0].args).toEqual(['-applaunch', '10', '-insecure', '-console', '+viewdemo', 'cdf_test/modTside_fixed']);
     await page.click('[data-testid="watch-progress"] button:has-text("Done")');
     expect(await page.locator('[data-testid="watch-dialog"]').count()).toBe(0);
     // The library now knows the fixed copy.

@@ -89,7 +89,7 @@ describe.skipIf(!zips)('watch a real demo', () => {
     expect(library.state().demos.find((d) => d.key === key)).toMatchObject({ status: 'fixed', fixedCopy: out });
 
     // Steam was asked for exactly this, and the copy went into our own cdf_test folder.
-    expect(started).toEqual([['-applaunch', '10', '-insecure', '+viewdemo', 'cdf_test/modTside_fixed']]);
+    expect(started).toEqual([['-applaunch', '10', '-insecure', '-console', '+viewdemo', 'cdf_test/modTside_fixed']]);
     // When the game closes, our copy is removed again.
     await expect.poll(() => progress.some((x) => x.stage === 'done'), { timeout: 10_000 }).toBe(true);
     expect(readdirSync(join(game, 'cstrike', 'cdf_test')).filter((f) => f.endsWith('.dem'))).toEqual([]);
