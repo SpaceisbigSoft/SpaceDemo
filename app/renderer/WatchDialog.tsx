@@ -96,8 +96,11 @@ export function WatchDialog({ demo, onClose }: { demo: LibraryDemo; onClose: () 
                 <strong>{cs2.playsIn ? `Keep CS2 ${cs2.build} as its own copy` : `Add CS2 ${cs2.build} once`}</strong>
                 <span>{cs2.playsIn
                   ? <>Steam's CS2 is on {cs2.build} right now. Press Add to keep this version as its own copy (about 60 GB) in <span className="mono">{cs2.setup.folder}</span>; then you can switch Steam back to "Default Public Version" and still watch these demos with one click.</>
-                  : <>This demo was recorded on CS2 {cs2.build}, and only that version shows it fully (today's CS2 leaves out the guns and players). SpaceDemo keeps it as its own copy (about 60 GB) in <span className="mono">{cs2.setup.folder}</span>, so your normal CS2 is never switched. Do one of these, then press Add:</>}</span>
-                {!cs2.playsIn && <ol>
+                  : <>This demo was recorded on CS2 {cs2.build}, and only that version shows it fully (today's CS2 leaves out the guns and players). SpaceDemo keeps it as its own copy (about 60 GB) in <span className="mono">{cs2.setup.folder}</span>, so your normal CS2 is never switched. {cs2.setup.commands.length > 0 ? 'Do one of these, then press Add:' : 'To add it:'}</>}</span>
+                {!cs2.playsIn && cs2.setup.commands.length === 0 && (
+                  <span>In Steam, right-click Counter-Strike 2 → Properties → Game Versions &amp; Betas, choose <strong>{cs2.build}</strong> and let it finish. Then press <strong>Check again</strong> and <strong>Add</strong>. After adding, switch Steam back to "Default Public Version".</span>
+                )}
+                {!cs2.playsIn && cs2.setup.commands.length > 0 && <ol>
                   {cs2.setup.commands.length > 0 && (
                     <li>
                       Download it: open Steam's console (type <span className="mono">steam://open/console</span> in your web browser's address bar), paste these lines one by one and wait until Steam says each download is complete:
