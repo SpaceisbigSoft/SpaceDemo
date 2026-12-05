@@ -276,6 +276,7 @@ function registerIpc(): void {
   ipcMain.handle(IPC.demoReplay, (_e, key: unknown, round: unknown, combined: unknown) => (typeof key === 'string' && Number.isInteger(round) ? library.replay(key, round as number, combined === true) : { error: 'No demo or round given.' }));
   ipcMain.handle(IPC.demoCombined, (_e, key: unknown) => (typeof key === 'string' ? library.combined(key) : { error: 'No demo given.' }));
   ipcMain.handle(IPC.watchInfo, (_e, key: unknown) => (typeof key === 'string' ? watcher.info(key) : { error: 'No demo given.' }));
+  ipcMain.handle(IPC.cs2AddBuild, (_e, key: unknown) => (typeof key === 'string' ? watcher.addCs2Build(key) : { key: '', stage: 'error', message: 'No demo given.' }));
   ipcMain.handle(IPC.watchStart, (_e, key: unknown, options: unknown) => {
     const o = (options ?? {}) as { speed?: unknown; keepCopy?: unknown };
     const speed = typeof o.speed === 'number' && o.speed > 0 && o.speed <= 4 ? o.speed : 1;

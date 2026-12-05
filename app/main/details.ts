@@ -1,5 +1,6 @@
 // Demo details (plan 4.4): turns the engine's match data (2.12), the inspector's voice numbers and the map facts
 // (2.14) into what the details page shows. Only reads files.
+import { isCs2File } from '../../engine/src/source2/demo.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { readAnyDemo } from '../../engine/src/container/read-any.js';
@@ -291,6 +292,7 @@ export function readCombined(job: DetailsJob & { companions: CompanionJob[] }): 
 /** Reads the demo and builds its details (runs in the background thread). */
 export function readDetails(job: DetailsJob): DemoDetails | { error: string } {
   try {
+    if (!job.zipEntry && isCs2File(job.file)) return { error: 'The Details tabs don\'t read CS2 demos yet. Watch plays it in the CS2 version it needs.' };
     const bytes = job.zipEntry ? readZipEntry(job.file, job.zipEntry) : readFileSync(job.file);
     const any = readAnyDemo(bytes);
     const demo = any.demo;

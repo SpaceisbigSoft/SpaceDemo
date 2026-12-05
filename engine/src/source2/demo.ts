@@ -63,6 +63,20 @@ export function isCs2Magic(first8: Uint8Array): boolean {
   return true;
 }
 
+/** True when the file starts with a CS2 demo's magic (reads 8 bytes; false when it can't be read). */
+export function isCs2File(path: string): boolean {
+  let fd = -1;
+  try {
+    fd = openSync(path, 'r');
+    const b = Buffer.alloc(8);
+    return readSync(fd, b, 0, 8, 0) === 8 && isCs2Magic(b);
+  } catch {
+    return false;
+  } finally {
+    if (fd >= 0) closeSync(fd);
+  }
+}
+
 /** Sequential buffered reader over a file descriptor. */
 export class FileFrames {
   private fd: number;

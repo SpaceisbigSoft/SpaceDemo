@@ -21,6 +21,11 @@ export function formatVoice(d: LibraryDemo): string {
   return 'yes';
 }
 
+/** F6: CS2 demos show the CS2 version they need. */
+export function formatDemoVersion(d: { networkProtocol: number; cs2?: { build?: string } }): string {
+  return d.cs2 ? `CS2 ${d.cs2.build ?? `p${d.networkProtocol}`}` : formatVersion(d.networkProtocol);
+}
+
 export function formatVersion(protocol: number): string {
   return protocol < 48 ? `Old · p${protocol}` : protocol === 48 ? "Today's · p48" : `Newer · p${protocol}`;
 }

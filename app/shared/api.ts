@@ -103,11 +103,35 @@ export interface WatchInfo {
   problems: string[];
   /** Things to know (old map version not in place…). */
   warnings: string[];
+  /** F6: CS2 demos: which CS2 plays it, or what to do once to get that version. */
+  cs2?: Cs2WatchInfo;
+}
+
+/** F6 option A (owner 2026-12-05): how a CS2 demo is played. */
+export interface Cs2WatchInfo {
+  /** The CS2 version it needs, e.g. "1.40.8.8". */
+  build: string;
+  /** Where it plays: "today's CS2" or the copy's folder; undefined when that version isn't on this PC yet. */
+  playsIn?: string;
+  /** Recorded on exactly this version (false = the closest one Steam offers). */
+  exact: boolean;
+  note?: string;
+  /** The version isn't on this PC yet: the one-time steps to add it. */
+  setup?: {
+    /** Folder the copy goes in (…\SpaceDemo CS2 builds\<version>). */
+    folder: string;
+    /** Steam's CS2 is on this version right now: SpaceDemo can copy it (the "Add" button). */
+    steamIsOnIt: boolean;
+    /** The download_depot lines for Steam's console, when known. */
+    commands: string[];
+    /** Steam has finished those downloads: SpaceDemo can add them (the "Add" button). */
+    downloaded: boolean;
+  };
 }
 
 export interface WatchProgress {
   key: string;
-  stage: 'fixing' | 'starting' | 'playing' | 'done' | 'error';
+  stage: 'fixing' | 'copying' | 'starting' | 'playing' | 'done' | 'error';
   message: string;
   /** What fixing did, in plain words. */
   done?: string[];
@@ -116,6 +140,16 @@ export interface WatchProgress {
 }
 
 export type DemoStatus = 'waiting' | 'plays' | 'fixed' | 'needs-fix' | 'damaged' | 'not-cs' | 'unreadable';
+
+/** F6: what a CS2 demo needs (option A: each old CS2 version kept as its own copy beside the normal CS2). */
+export interface Cs2DemoSummary {
+  /** Network protocol from the demo's header (e.g. 14088 = CS2 1.40.8.8). */
+  protocol: number;
+  /** Game build from the header (e.g. 10477). */
+  gameBuild?: number;
+  /** The CS2 version (Steam's name) that plays it, e.g. "1.40.8.8". */
+  build?: string;
+}
 
 export interface DemoSummary {
   networkProtocol: number;
@@ -136,6 +170,8 @@ export interface DemoSummary {
   players: string[];
   recorder?: string;
   directoryOk: boolean;
+  /** F6: set for CS2 demos (gameDir "csgo"); the other fields hold what CS2 demos have (no voice or players read yet). */
+  cs2?: Cs2DemoSummary;
   problems: string[];
 }
 
@@ -739,6 +775,9 @@ export interface SpaceDemoApi {
   getWatchInfo(key: string): Promise<WatchInfo | { error: string }>;
   watch(key: string, options: { speed?: number; keepCopy?: boolean }): Promise<WatchProgress>;
   onWatchProgress(listener: (p: WatchProgress) => void): () => void;
+  /** F6: add the CS2 version a demo needs as its own copy (from Steam's CS2 when it is on that version, or from Steam's
+   *  download_depot folders). Progress comes through onWatchProgress (stage 'copying'). */
+  addCs2Build(key: string): Promise<WatchProgress>;
 
   /** Fix & convert (plan 4.6): fix library demos, or files (no paths = Windows' file picker). Originals are only read. */
   fixDemos(keys: string[]): Promise<FixBatchState>;
@@ -868,6 +907,7 @@ export const IPC = {
   watchInfo: 'watch:info',
   watchStart: 'watch:start',
   watchProgress: 'watch:progress',
+  cs2AddBuild: 'cs2:add-build',
   outputFolderChoose: 'settings:output-folder',
   fixDemos: 'fix:demos',
   fixFiles: 'fix:files',

@@ -3,7 +3,7 @@
 import { Component, useEffect, useState, type ReactNode } from 'react';
 import type { CombinedData, DemoDetails, LibraryDemo, PlayerRow, TeamDetails } from '../../shared/api.js';
 import { CombinedCard } from './DetailsCombined.js';
-import { formatDate, formatLength, formatVersion, formatVoice, STATUS_TEXT } from '../format.js';
+import { formatDate, formatDemoVersion, formatLength, formatVoice, STATUS_TEXT } from '../format.js';
 import { HeatmapTab } from './DetailsHeatmap.js';
 import { ReplayTab } from './DetailsReplay.js';
 import { SightingsTab } from './DetailsSightings.js';
@@ -76,7 +76,7 @@ export function DetailsPage({ demo, onBack, onWatch, onOpen }: { demo?: LibraryD
             <div className="chip-row">
               <span className="tag">{i.recording}{i.recorder ? ` · recorded by ${i.recorder}` : ''}</span>
               <span className="tag mono">{formatLength(i.seconds)}</span>
-              <span className="tag">{formatVersion(i.networkProtocol)}</span>
+              <span className="tag">{formatDemoVersion(i)}</span>
               <span className={`status status-${demo.status}`}>{STATUS_TEXT[demo.status]}</span>
               {i.talkBursts > 0 && <span className="tag">Voice · {formatVoice(demo)}</span>}
             </div>
@@ -86,7 +86,7 @@ export function DetailsPage({ demo, onBack, onWatch, onOpen }: { demo?: LibraryD
           <button type="button" className="btn" onClick={() => void window.spacedemo.showInFolder(demo.file)}>Show file</button>
           <AiVoiceToggle d={demo} ready={aiReady} long />
           <button type="button" className="btn primary" onClick={() => onWatch(demo.key)} data-testid="details-watch">
-            {demo.status === 'needs-fix' || demo.status === 'damaged' ? 'Fix & watch' : `Watch in ${demo.info?.gameDir?.toLowerCase() === 'czero' ? 'Condition Zero' : 'CS 1.6'}`}
+            {demo.status === 'needs-fix' || demo.status === 'damaged' ? 'Fix & watch' : `Watch in ${demo.info?.cs2 ? 'CS2' : demo.info?.gameDir?.toLowerCase() === 'czero' ? 'Condition Zero' : 'CS 1.6'}`}
           </button>
         </div>
       </header>

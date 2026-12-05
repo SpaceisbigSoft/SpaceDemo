@@ -8,6 +8,7 @@ import type { InspectReport } from '../../engine/src/inspect.js';
 import { matchMap, type MapFile } from '../../engine/src/map-index.js';
 import { listZip } from '../../engine/src/zip.js';
 import type { DemoStatus, DemoSummary, LibraryDemo, MapStatus } from '../shared/api.js';
+import { CS2_STEAM_BUILDS, patchFromProtocol, type Cs2DemoInfo } from '../../engine/src/source2/builds.js';
 
 /** A demo found on disk, before it is read. */
 export interface Candidate {
@@ -119,9 +120,35 @@ export function summarize(r: InspectReport): DemoSummary {
   };
 }
 
+/** F6: a CS2 demo in the library's terms. Voice, players and rounds aren't read from CS2 demos yet. */
+export function summarizeCs2(c: Cs2DemoInfo): DemoSummary {
+  if (!c.protocol) throw new Error('This CS2 demo doesn\'t say which CS2 version recorded it.');
+  const target = CS2_STEAM_BUILDS.find((b) => b.protocol >= c.protocol!);
+  const build = target?.protocol === c.protocol || (target?.gameBuild !== undefined && target.gameBuild === c.gameBuild)
+    ? target!.patch
+    : target?.patch ?? patchFromProtocol(c.protocol);
+  return {
+    networkProtocol: c.protocol,
+    gameDir: 'csgo',
+    recording: /sourcetv/i.test(c.clientName ?? '') ? 'HLTV' : 'POV',
+    map: c.map ?? '',
+    maps: c.map ? [c.map] : [],
+    mapChecksum: 0,
+    seconds: c.seconds ?? 0,
+    hostName: c.serverName?.trim() || undefined,
+    talkBursts: 0,
+    talkers: [],
+    players: [],
+    directoryOk: true,
+    problems: c.seconds === undefined ? ['The recording was cut off (no file-info frame); CS2 may still play it.'] : [],
+    cs2: { protocol: c.protocol, gameBuild: c.gameBuild, build },
+  };
+}
+
 export function demoStatus(info: DemoSummary | undefined, error: string | undefined): DemoStatus {
   if (error) return 'unreadable';
   if (!info) return 'waiting';
+  if (info.cs2) return 'plays'; // F6: plays in the CS2 version it needs (option A); Watch says which and how to add it
   if (!isCounterStrikeGame(info.gameDir)) return 'not-cs'; // F5: Condition Zero (czero) counts too
   if (!info.directoryOk) return 'damaged';
   if (info.networkProtocol < CURRENT_PROTOCOL) return 'needs-fix';
@@ -132,6 +159,7 @@ export function demoStatus(info: DemoSummary | undefined, error: string | undefi
 
 /** Is the map this demo starts on available, and where? */
 export function mapStatus(info: DemoSummary, maps: MapFile[] | undefined, poolFolders: string[]): MapStatus {
+  if (info.cs2) return { kind: 'ok', note: `in CS2 ${info.cs2.build ?? ''}`.trim() }; // CS2 ships its maps with each version
   if (!maps) return { kind: 'unknown', note: 'not checked' };
   const m = matchMap(maps, info.map, info.mapChecksum);
   const inPool = (f: MapFile) => poolFolders.some((d) => f.path.toLowerCase().startsWith(d.toLowerCase()));
@@ -192,7 +220,7 @@ export interface CacheEntry {
 }
 
 /** Bump when DemoSummary changes, or the reader learns to read demos it couldn't (2: 1999 demos, F4), so old caches are read again. */
-export const CACHE_VERSION = 2;
+export const CACHE_VERSION = 3; // 3: F6 CS2 demos are read (earlier caches hold them as unreadable)
 
 export function loadCache(file: string): Map<string, CacheEntry> {
   try {

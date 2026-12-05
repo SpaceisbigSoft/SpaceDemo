@@ -11,7 +11,9 @@ import { extractMatch } from '../../engine/src/match/extract.js';
 import { demoPlayers } from './players.js';
 import { readCombined, readDetails, readReplay, type CompanionJob, type DetailsJob } from './details.js';
 import { runFix, type FixJob, type FixResult } from './fixer.js';
-import { summarize, type Candidate } from './library.js';
+import { summarize, summarizeCs2, type Candidate } from './library.js';
+import { isCs2File } from '../../engine/src/source2/demo.js';
+import { readCs2DemoInfo } from '../../engine/src/source2/builds.js';
 
 export interface DemoResult { info?: DemoSummary; error?: string }
 
@@ -30,6 +32,9 @@ export interface LibraryReader {
 
 export function readDemoNow(c: Pick<Candidate, 'file' | 'zipEntry'>): DemoResult {
   try {
+    // F6: a CS2 demo (PBDEMS2): only its header and file-info frames are read.
+    // CS2 demos are 200-400 MB: they are never read whole for the library.
+    if (!c.zipEntry && isCs2File(c.file)) return { info: summarizeCs2(readCs2DemoInfo(c.file)) };
     const bytes = c.zipEntry ? readZipEntry(c.file, c.zipEntry) : readFileSync(c.file);
     return { info: summarize(inspectDemo(bytes)) };
   } catch (err) {
@@ -49,6 +54,7 @@ export interface PlayersJob { key: string; file: string; zipEntry?: string; name
 /** 5.p: one demo's players for the totals. */
 export function readPlayersNow(job: PlayersJob): DemoPlayers | { error: string } {
   try {
+    if (!job.zipEntry && isCs2File(job.file)) return { error: 'Players aren\'t read from CS2 demos yet.' };
     const bytes = job.zipEntry ? readZipEntry(job.file, job.zipEntry) : readFileSync(job.file);
     return demoPlayers(extractMatch(readAnyDemo(bytes).demo), job);
   } catch (err) {

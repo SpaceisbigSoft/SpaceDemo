@@ -13,10 +13,24 @@ export function WatchDialog({ demo, onClose }: { demo: LibraryDemo; onClose: () 
   const [keep, setKeep] = useState(false);
   const [progress, setProgress] = useState<WatchProgress | undefined>();
   const [running, setRunning] = useState(false);
+  // F6: adding a CS2 version (once per version): its progress, then the result shown above the Watch button.
+  const [adding, setAdding] = useState(false);
+  const [addMsg, setAddMsg] = useState<WatchProgress | undefined>();
   const ref = useRef<HTMLElement>(null);
 
   useEffect(() => { void window.spacedemo.getWatchInfo(demo.key).then(setInfo); }, [demo.key]);
-  useEffect(() => window.spacedemo.onWatchProgress((p) => { if (p.key === demo.key) setProgress(p); }), [demo.key]);
+  useEffect(() => window.spacedemo.onWatchProgress((p) => {
+    if (p.key !== demo.key) return;
+    if (p.stage === 'copying') setAddMsg(p); else setProgress(p);
+  }), [demo.key]);
+
+  const addBuild = async () => {
+    setAdding(true);
+    const r = await window.spacedemo.addCs2Build(demo.key);
+    setAddMsg(r);
+    setAdding(false);
+    setInfo(await window.spacedemo.getWatchInfo(demo.key));
+  };
   useEffect(() => { ref.current?.focus(); }, []);
 
   const start = async () => {
@@ -28,7 +42,8 @@ export function WatchDialog({ demo, onClose }: { demo: LibraryDemo; onClose: () 
 
   const i = demo.info;
   const w = info && !('error' in info) ? info : undefined;
-  const busy = running || progress?.stage === 'fixing' || progress?.stage === 'starting';
+  const busy = running || adding || progress?.stage === 'fixing' || progress?.stage === 'starting';
+  const cs2 = w?.cs2;
 
   return (
     <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}>
@@ -67,6 +82,41 @@ export function WatchDialog({ demo, onClose }: { demo: LibraryDemo; onClose: () 
             )}
             {!w.needsFix && w.fixedCopy && <p className="note">Uses the fixed copy made earlier: <span className="mono">{w.fixedCopy}</span></p>}
 
+            {cs2 && cs2.playsIn && (
+              <div className="callout info" data-testid="watch-cs2">
+                <strong>Plays in CS2 {cs2.build}{cs2.playsIn === "Steam's CS2" ? " (Steam's CS2)" : ''}</strong>
+                <span>
+                  {cs2.playsIn === "Steam's CS2" ? 'Steam starts your normal CS2 with the demo.' : <>SpaceDemo starts your copy of that version in <span className="mono">{cs2.playsIn}</span>; your normal CS2 stays as it is.</>}
+                  {' '}In the game, press <kbd>Shift</kbd>+<kbd>F2</kbd> for the demo controls: timeline, pause and speed.
+                </span>
+              </div>
+            )}
+            {cs2?.setup && (
+              <div className="callout" data-testid="watch-cs2-setup">
+                <strong>{cs2.playsIn ? `Keep CS2 ${cs2.build} as its own copy` : `Add CS2 ${cs2.build} once`}</strong>
+                <span>{cs2.playsIn
+                  ? <>Steam's CS2 is on {cs2.build} right now. Press Add to keep this version as its own copy (about 60 GB) in <span className="mono">{cs2.setup.folder}</span>; then you can switch Steam back to "Default Public Version" and still watch these demos with one click.</>
+                  : <>This demo was recorded on CS2 {cs2.build}, and only that version shows it fully (today's CS2 leaves out the guns and players). SpaceDemo keeps it as its own copy (about 60 GB) in <span className="mono">{cs2.setup.folder}</span>, so your normal CS2 is never switched. Do one of these, then press Add:</>}</span>
+                {!cs2.playsIn && <ol>
+                  {cs2.setup.commands.length > 0 && (
+                    <li>
+                      Download it: open Steam's console (type <span className="mono">steam://open/console</span> in your web browser's address bar), paste these lines one by one and wait until Steam says each download is complete:
+                      <pre className="mono" data-testid="watch-cs2-commands">{cs2.setup.commands.join('\n')}</pre>
+                      <button type="button" className="btn small" onClick={() => void navigator.clipboard.writeText(cs2.setup!.commands.join('\n'))}>Copy the lines</button>
+                    </li>
+                  )}
+                  <li>Or: in Steam, right-click Counter-Strike 2 → Properties → Game Versions &amp; Betas, choose <strong>{cs2.build}</strong> and let it finish. After adding, switch it back to "Default Public Version".</li>
+                </ol>}
+                <span className="note">{cs2.setup.steamIsOnIt ? `Steam's CS2 is on ${cs2.build} now: ready to add.` : cs2.setup.downloaded ? 'Steam\'s download is ready to add.' : 'Not ready yet: Steam\'s CS2 is on another version and nothing is downloaded.'}</span>
+                <div className="modal-actions">
+                  <button type="button" className="btn" onClick={() => void window.spacedemo.getWatchInfo(demo.key).then(setInfo)} disabled={adding}>Check again</button>
+                  <button type="button" className="btn primary" onClick={() => void addBuild()} disabled={adding || !(cs2.setup.steamIsOnIt || cs2.setup.downloaded)} data-testid="watch-cs2-add">Add CS2 {cs2.build}</button>
+                </div>
+              </div>
+            )}
+            {addMsg && <p className={addMsg.stage === 'error' ? 'problem' : 'note'} role="status" aria-live="polite" data-testid="watch-cs2-add-msg">{addMsg.message}</p>}
+
+            {!cs2 && (
             <div className="callout info" data-testid="watch-guide">
               {w.mode === 'viewdemo' ? (
                 <>
@@ -80,7 +130,9 @@ export function WatchDialog({ demo, onClose }: { demo: LibraryDemo; onClose: () 
                 </>
               )}
             </div>
+            )}
 
+            {!cs2 && (
             <fieldset className="plain-fieldset">
               <legend>Speed at start</legend>
               <div className="choice-row">
@@ -93,18 +145,28 @@ export function WatchDialog({ demo, onClose }: { demo: LibraryDemo; onClose: () 
               </div>
               {w.mode === 'viewdemo' && <span className="note">Only for demos that change map. For this demo, use the panel.</span>}
             </fieldset>
+            )}
 
             <label className="check-row">
               <input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} />
-              <span><span>Keep the copy in the game folder afterwards</span><span className="note">Normally it's removed from cstrike\cdf_test when you close the game.</span></span>
+              <span><span>Keep the copy in the game folder afterwards</span><span className="note">Normally it's removed from {cs2 ? 'csgo' : 'cstrike'}\cdf_test when you close the game.</span></span>
             </label>
 
             {w.warnings.map((x) => <p key={x} className="warn" role="note">{x}</p>)}
             {w.problems.map((x) => <p key={x} className="problem" role="alert">{x}</p>)}
 
             <div className="modal-foot">
-              <span>Steam starts {w.gameName === 'CS 1.6' ? 'Counter-Strike' : w.gameName} with -insecure (VAC off). Nothing is added to the game, and your original demo isn't changed.</span>
-              <span>If Counter-Strike is already open, close it first: Steam won't hand it a new demo.</span>
+              {cs2 ? (
+                <>
+                  <span>CS2 starts with -insecure (VAC off) and only plays the demo, offline. Nothing in CS2 is changed, and your original demo isn't changed.</span>
+                  <span>If CS2 is already open, close it first.</span>
+                </>
+              ) : (
+                <>
+                  <span>Steam starts {w.gameName === 'CS 1.6' ? 'Counter-Strike' : w.gameName} with -insecure (VAC off). Nothing is added to the game, and your original demo isn't changed.</span>
+                  <span>If Counter-Strike is already open, close it first: Steam won't hand it a new demo.</span>
+                </>
+              )}
             </div>
             <div className="modal-actions">
               <button type="button" className="btn" onClick={onClose}>Cancel</button>

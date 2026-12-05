@@ -43,6 +43,7 @@ const api: SpaceDemoApi = {
   rejectPlayerSuggestion: (a: string, b: string) => ipcRenderer.invoke(IPC.playersReject, a, b),
   getWatchInfo: (key: string) => ipcRenderer.invoke(IPC.watchInfo, key),
   watch: (key: string, options: { speed?: number; keepCopy?: boolean }) => ipcRenderer.invoke(IPC.watchStart, key, options),
+  addCs2Build: (key: string) => ipcRenderer.invoke(IPC.cs2AddBuild, key),
   onWatchProgress: (listener: (p: WatchProgress) => void) => {
     const handler = (_event: unknown, p: WatchProgress) => listener(p);
     ipcRenderer.on(IPC.watchProgress, handler);

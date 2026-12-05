@@ -4,7 +4,7 @@ import { useMemo, useState, type DragEvent } from 'react';
 import type { LibraryDemo, LibraryState } from '../../shared/api.js';
 import { FolderIcon } from '../icons.js';
 import { AiVoiceToggle, useAiModelReady } from '../AiVoiceToggle.js';
-import { formatDate, formatLength, formatVersion, formatVoice, searchText, STATUS_TEXT } from '../format.js';
+import { formatDate, formatDemoVersion, formatLength, formatVoice, searchText, STATUS_TEXT } from '../format.js';
 
 type Filter = 'all' | 'needs-fix' | 'plays' | 'voice' | 'map' | 'problem';
 type SortKey = 'name' | 'map' | 'date' | 'length' | 'voice';
@@ -213,7 +213,7 @@ function Row({ d, onOpen, onWatch, aiReady }: { d: LibraryDemo; onOpen: (key: st
       </td>
       <td className="mono">{i ? formatLength(i.seconds) : ''}</td>
       <td>{i?.recording ?? ''}</td>
-      <td className="nowrap" title={i ? `Network protocol ${i.networkProtocol} (today's CS 1.6 uses 48)` : undefined}>{i ? formatVersion(i.networkProtocol) : ''}</td>
+      <td className="nowrap" title={i ? (i.cs2 ? `CS2 network protocol ${i.networkProtocol}, game build ${i.cs2.gameBuild ?? '?'}` : `Network protocol ${i.networkProtocol} (today's CS 1.6 uses 48)`) : undefined}>{i ? formatDemoVersion(i) : ''}</td>
       <td className={`nowrap voice${i && i.talkBursts === 0 ? ' none' : ''}`}>{formatVoice(d)}</td>
       <td className="nowrap"><span className={`status status-${d.status}`} title={d.error ?? i?.problems.join('\n') ?? ''}>{STATUS_TEXT[d.status]}</span></td>
       <td className="col-ai"><AiVoiceToggle d={d} ready={aiReady} /></td>
